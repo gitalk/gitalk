@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { GitalkOptions } from './types'
-import { useGitalk } from './use-gitalk'
+import { isAdminLogin, useGitalk } from './use-gitalk'
 import { isRtlLocale } from './i18n'
 import { useStickyComposer } from './use-sticky-composer'
 import { collectParticipants } from './mentions'
@@ -289,7 +289,7 @@ export function GitalkWidget({ options, className }: GitalkProps) {
       {state.ready && state.missingThread && !state.creatingThread ? (
         <div className="gt-no-init">
           <p>{t('no-found-related', { link: threadLink(meta.owner, meta.repo) })}</p>
-          <p>{t('please-contact', { user: options.admin.map((a) => `@${a}`).join(' ') })}</p>
+          <p>{t('please-contact', { user: meta.admin.map((a) => `@${a}`).join(' ') })}</p>
           {meta.isAdmin ? (
             <Button className="gt-btn-init" onClick={() => void actions.createThread()}>
               {t('init-issue')}
@@ -456,7 +456,7 @@ export function GitalkWidget({ options, className }: GitalkProps) {
                   comment={comment}
                   locale={options.language ?? navigator.language}
                   labels={labels}
-                  isAdmin={options.admin.some((a) => a.toLowerCase() === comment.user.login.toLowerCase())}
+                  isAdmin={isAdminLogin(meta.admin, comment.user.login)}
                   replying={state.replyTarget?.id === comment.id}
                   replyDraft={state.replyDraft}
                   replySubmitting={state.replySubmitting}
