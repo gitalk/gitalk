@@ -336,4 +336,54 @@ describe('createIssueManually', () => {
       expect(host.querySelector('.gt-btn-login')).toBeTruthy()
     }
   )
+
+  /**
+   * An all-digit login reaches the widget as a number when a site generator
+   * reads it from unquoted YAML (`admin_user: 1042004021`), see #469.
+   */
+  describe('with an admin login that arrives as a number', () => {
+    const NUMERIC_ADMIN = [1042004021] as unknown as string[]
+
+    it('auto-creates for that admin', async () => {
+      localStorage.setItem(TOKEN_STORAGE_KEY, 'test-token')
+      const calls = stubFetch('1042004021')
+
+      mount(host, { ...BASE, admin: NUMERIC_ADMIN, createIssueManually: false })
+      await waitFor(() => host.querySelector('.gt-comment-body, .gt-error'))
+
+      expect(host.querySelector('.gt-error')).toBeNull()
+      expect(creates(calls)).toHaveLength(1)
+    })
+
+    it('offers that admin the button in manual mode', async () => {
+      localStorage.setItem(TOKEN_STORAGE_KEY, 'test-token')
+      stubFetch('1042004021')
+
+      mount(host, { ...BASE, admin: NUMERIC_ADMIN })
+      await waitFor(() => host.querySelector('.gt-no-init'))
+
+      expect(host.querySelector('.gt-btn-init')).toBeTruthy()
+      expect(host.querySelector('.gt-no-init')?.textContent).toContain('@1042004021')
+    })
+
+    it('still never creates for anyone else', async () => {
+      localStorage.setItem(TOKEN_STORAGE_KEY, 'test-token')
+      const calls = stubFetch('mallory')
+
+      mount(host, { ...BASE, admin: NUMERIC_ADMIN, createIssueManually: false })
+      await waitFor(() => host.querySelector('.gt-no-init'))
+
+      expect(creates(calls)).toHaveLength(0)
+      expect(host.querySelector('.gt-btn-init')).toBeNull()
+    })
+  })
+
+  it('renders the "not initialized" block when admin is omitted', async () => {
+    stubFetch()
+
+    mount(host, { ...BASE, admin: undefined as unknown as string[] })
+    await waitFor(() => host.querySelector('.gt-no-init'))
+
+    expect(host.querySelector('.gt-btn-init')).toBeNull()
+  })
 })

@@ -93,6 +93,31 @@ describe('GitalkWidget', () => {
     expect(host.querySelector('.gt-comment-replies')).toBeTruthy()
   })
 
+  it('marks admin comments when an all-digit admin login arrives as a number', async () => {
+    const first = REST_COMMENTS[0]!
+    stubFetch((url) => {
+      if (url.includes('/graphql')) return {}
+      if (url.includes('/comments')) {
+        return [
+          { ...first, user: { ...first.user, login: '1042004021' } },
+          { ...first, id: 523956, node_id: 'other', user: { ...first.user, login: 'mallory' } }
+        ]
+      }
+      if (url.includes('/discussions/442')) {
+        return { number: 442, node_id: 'D_442', title: 'demo', html_url: 'https://github.com/x', locked: false }
+      }
+      return {}
+    })
+
+    // What unquoted YAML such as `admin_user: 1042004021` produces (#469).
+    mount(host, { ...OPTIONS, admin: [1042004021] as unknown as string[] })
+    await waitForComment(host)
+
+    expect(host.querySelectorAll('.gt-comment')).toHaveLength(2)
+    expect(host.querySelectorAll('.gt-comment-admin')).toHaveLength(1)
+    expect(host.querySelector('.gt-comment-admin')?.textContent).toContain('1042004021')
+  })
+
   it('replaces the composer with a permanent sign-in prompt for anonymous visitors', async () => {
     stubFetch((url) => {
       if (url.includes('/graphql')) return {}

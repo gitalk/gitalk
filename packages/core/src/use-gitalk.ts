@@ -1145,6 +1145,7 @@ export function useGitalk(options: GitalkOptions) {
     meta: {
       owner: opts.owner,
       repo: opts.repo,
+      admin: opts.admin,
       isAdmin,
       supportsPreview: true,
       authenticated: Boolean(auth.getToken()),
@@ -1258,11 +1259,16 @@ function updateReaction<T extends GitalkComment | GitalkReply>(
   }
 }
 
-/** Case-insensitive membership test against the configured `admin` list. */
-function isAdminLogin(admins: string[], login: string | null): boolean {
+/**
+ * Case-insensitive membership test against the configured `admin` list.
+ *
+ * Entries are coerced because an all-digit login arrives as a number when a
+ * site generator reads it from unquoted YAML (`admin_user: 1042004021`).
+ */
+export function isAdminLogin(admins: string[], login: string | null): boolean {
   if (!login) return false
   const lower = login.toLowerCase()
-  return admins.some((a) => a.toLowerCase() === lower)
+  return admins.some((a) => String(a).toLowerCase() === lower)
 }
 
 function updateCount(cb: ((n: number) => void) | undefined, count: number): void {
